@@ -9,13 +9,14 @@ Generate complete, production-quality engineering courses with hands-on lab scaf
 
 ## Overview
 
-This skill produces five deliverables for each course:
+This skill produces six deliverables for each course:
 
 1. **Architecture Diagram** — Layered system design where each layer = one phase
 2. **Phase Roadmap** — Interactive roadmap with concepts, readings, deliverables per phase
 3. **Course Content** (`COURSE.md`) — Deep concept explanations, diagrams, mental models
 4. **Lab Scaffolding** — Skeleton code with TODOs, test suites, grading scripts
 5. **README** — Lab instructions, suggested order, difficulty ratings
+6. **Interactive Website** — Dark-theme React site with lesson viewer, expandable sections, i18n (use the `course-site-generator` skill)
 
 Read `references/course-design-process.md` for the complete step-by-step methodology.
 
@@ -26,10 +27,97 @@ When the user asks to create a course:
 1. **Scope** — Confirm: subject, final artifact, duration, audience, tech stack, language
 2. **Architecture** — Design layered system (bottom-up, each layer = one phase)
 3. **Roadmap** — Define phases with concepts, readings, deliverables, acceptance criteria
-4. **Content** — Write `COURSE.md` for each phase (concepts before code)
-5. **Labs** — Generate scaffolding using the `lab-scaffolder` agent
+4. **Labs** — Create lab directory structure (see "Lab Directory Structure" below), generate scaffolding using the `lab-scaffolder` agent
+5. **Content** — Write a high-quality `COURSE.md` inside EACH phase's lab directory (see "Content Writing Guide" below)
+6. **Website** — Generate interactive learning site using the `course-site-generator` skill
 
 Always start from Step 1 unless the user has already provided sufficient context.
+
+## Lab Directory Structure
+
+**CRITICAL**: Every course MUST use this exact directory layout. This is not optional.
+
+```
+labs/
+├── shared/                          # Cross-phase utilities (testing helpers, etc.)
+│   ├── __init__.py
+│   └── testing_utils.py
+├── phase_0_{name}/                  # Convention: phase_{N}_{short_name}
+│   ├── COURSE.md                    # ← HIGH-QUALITY course document (see Content Writing Guide)
+│   ├── README.md                    # Lab instructions, difficulty ratings, suggested order
+│   ├── pyproject.toml               # Python package definition (or package.json for TS)
+│   ├── conftest.py                  # Shared pytest fixtures
+│   ├── phase_0/                     # Student code package (phase_{N}/)
+│   │   ├── __init__.py
+│   │   ├── types.py                 # Type definitions — PROVIDED, students don't modify
+│   │   ├── {module_a}.py            # Student implementation — contains TODOs
+│   │   ├── {module_b}.py            # Student implementation — contains TODOs
+│   │   ├── sample_{x}.py            # Sample/helper code — PROVIDED
+│   │   └── cli.py                   # CLI entry point — PROVIDED
+│   ├── tests/                       # Test suite — PROVIDED, students don't modify
+│   │   ├── __init__.py
+│   │   ├── test_lab1_{module_a}.py  # Tests ordered: simple → complex
+│   │   ├── test_lab2_{module_b}.py
+│   │   └── test_lab3_{module_c}.py
+│   └── scripts/
+│       └── grade.py                 # Auto-grading script with visual progress bars
+├── phase_1_{name}/                  # Same structure for each phase
+│   ├── COURSE.md
+│   ├── README.md
+│   ├── pyproject.toml
+│   ├── conftest.py
+│   ├── phase_1/
+│   ├── tests/
+│   └── scripts/
+├── phase_2_{name}/
+├── phase_3_{name}/
+├── phase_4_{name}/
+└── phase_5_{name}/
+```
+
+### Naming Conventions
+
+| Item | Convention | Example |
+|---|---|---|
+| Phase directory | `phase_{N}_{short_name}` | `phase_0_llm_core`, `phase_1_tool_system` |
+| Student code package | `phase_{N}/` | `phase_0/`, `phase_1/` |
+| Test files | `test_lab{K}_{module}.py` | `test_lab1_client.py`, `test_lab2_tools.py` |
+| Student files | descriptive module name | `client.py`, `tools.py`, `context.py` |
+| Provided files | `types.py`, `sample_*.py`, `cli.py` | `types.py`, `sample_tools.py`, `cli.py` |
+
+### File Categories
+
+| Category | Location | Students Modify? | Contains |
+|---|---|---|---|
+| COURSE.md | `phase_N_{name}/COURSE.md` | No (read-only reference) | Concepts, diagrams, pseudocode, references |
+| README.md | `phase_N_{name}/README.md` | No | Lab instructions, difficulty, setup |
+| Types | `phase_N/types.py` | No | All type definitions, dataclasses, enums |
+| Student code | `phase_N/{module}.py` | YES (TODOs here) | Function signatures, docstrings, TODO markers, HINTs |
+| Tests | `tests/test_lab{K}_{module}.py` | No | Mocked tests, assertions, edge cases |
+| Grading | `scripts/grade.py` | No | Auto-grading with progress bars |
+| CLI/Entry | `phase_N/cli.py` | No | Interactive entry point |
+| Helpers | `phase_N/sample_*.py` | No | Pre-built tools, fixtures, utilities |
+
+### COURSE.md Placement Rule
+
+**Every phase directory MUST contain a `COURSE.md` file.** This is non-negotiable.
+
+```
+labs/phase_0_llm_core/COURSE.md      ← REQUIRED
+labs/phase_1_tool_system/COURSE.md   ← REQUIRED
+labs/phase_2_workflows/COURSE.md     ← REQUIRED
+labs/phase_3_agent_core/COURSE.md    ← REQUIRED
+labs/phase_4_orchestration/COURSE.md ← REQUIRED
+labs/phase_5_cli/COURSE.md           ← REQUIRED
+```
+
+Each COURSE.md must meet the full quality standard described in the "Content Writing Guide" section below. A COURSE.md that is just an outline or summary is NOT acceptable — it must be a complete, textbook-quality teaching document with:
+- Phase overview with ASCII architecture diagram and mental model
+- Deep concept lessons with diagrams, tables, and contextual code examples
+- Lab implementation guides with pseudocode and common mistakes
+- Integration section with try-it-out examples
+- Review with summary table + completed module diagram
+- Three-tier references (必讀 / 深入閱讀 / 擴展思考)
 
 ## Design Principles
 
@@ -123,92 +211,330 @@ After completing each phase, students should have something that **runs**. Not j
 
 This creates a sense of progress and makes debugging easier.
 
-## Content Writing Guide
+## Content Writing Guide — COURSE.md Quality Standard
 
-When writing `COURSE.md`, follow these patterns:
+Every `COURSE.md` must meet the quality bar of a real engineering textbook. The reference standard is `labs/phase_0_llm_core/COURSE.md` from the building-effective-agents practicum. Study that file before writing any course content.
 
-### Diagrams
+### COURSE.md Document Structure
 
-Use ASCII art for all diagrams. They render everywhere and don't require images.
+Each phase's COURSE.md must follow this exact structure with all sections:
 
 ```
-┌─────────┐         ┌─────────┐         ┌─────────┐
-│ Client   │ ──────→ │ Server  │ ──────→ │   DB    │
-└─────────┘  HTTP    └─────────┘  SQL    └─────────┘
+## N.0 Phase 導讀：為什麼從這裡開始？
+  ### 你在構建什麼
+    - Motivational framing: connect to the real product (e.g., "Claude Code does X...")
+    - List 3-5 specific capabilities students will implement
+    - ASCII architecture diagram of the module being built
+  ### 心智模型
+    - THE key mental model for this phase (e.g., "conversation is a growing array")
+    - Complete code example showing the real data structure
+    - 3 numbered takeaways from the mental model
+    - Map takeaways to corresponding labs
+
+## N.1 概念課：[Core Concept 1]
+  ### [Sub-concept A]
+    - Deep explanation with ASCII diagrams
+    - Code examples showing real API structures
+    - Tables comparing options/behaviors
+  ### [Sub-concept B] ...
+  ### [Sub-concept C] ...
+
+## Lab K：[Lab Title]
+  ### 學習目標 — 3-5 bullet points
+  ### 前置知識 — Prerequisites with mini-examples if needed
+  ### 核心概念 — Deep dive into the key technique (e.g., exponential backoff)
+    - ASCII diagram showing the concept visually
+    - Code example of the technique in isolation
+    - Table of edge cases / error conditions
+  ### Lab K 實戰指引
+    #### Step 1: `function_name()` — Brief description
+      - Input/Output signature
+      - Pseudocode (numbered steps, concrete operations)
+      - Common mistakes section
+    #### Step 2: ...
+    #### Step N: (⭐⭐⭐ for hard ones)
+  ### 測試你的實現
+    - Exact pytest/test command
+    - Note: tests use mocks, no API key needed
+
+## N.2 概念課：[Core Concept 2]
+  ... (same depth as N.1)
+
+## Lab K+1：...
+
+## N.M 整合：啟動你的 [artifact]
+  - Exact commands to run the integrated system
+  - 5+ concrete things to try (with example inputs/outputs)
+  - Grading script command and expected output (with visual progress bars)
+
+## N.N 回顧與展望
+  ### 你在這個 Phase 學到了什麼
+    - Summary TABLE: | 概念 | 你學到的 | 為什麼重要 |
+  ### 你構建了什麼
+    - ASCII architecture diagram of the completed module
+  ### 下一步：Phase N+1 預告
+    - 3-4 bullet points previewing next phase
+
+## 參考資料
+  ### 必讀 (2-3 items with URLs)
+  ### 深入閱讀 (2-3 items with URLs)
+  ### 擴展思考 (2-3 thought-provoking questions with hints)
 ```
 
-For data flows:
+### Content Quality Requirements
+
+#### 1. ASCII Diagrams — Every major concept must have one
+
+Architecture diagrams:
 ```
-Input → Step 1 → Step 2 → Step 3 → Output
-         ↑                   │
-         └── feedback loop ──┘
+┌─────────────────────────────────────────────┐
+│              Augmented LLM                  │
+│   ┌───────────┐  ┌──────┐  ┌────────────┐  │
+│   │ Retrieval │  │ Tools │  │   Memory   │  │
+│   └─────┬─────┘  └──┬───┘  └─────┬──────┘  │
+│         └───────────┼────────────┘          │
+│              ┌──────┴──────┐                │
+│              │   LLM Core  │                │
+│              └─────────────┘                │
+└─────────────────────────────────────────────┘
 ```
 
-For state transitions:
+Data flow diagrams:
 ```
-[Idle] ──trigger──→ [Running] ──done──→ [Complete]
-                       │
-                     error
-                       ↓
-                   [Failed] ──retry──→ [Running]
+Round 1:
+┌────────┐     messages + tools      ┌─────┐
+│  Your  │ ──────────────────────→  │     │
+│  Code  │                          │ LLM │
+│        │ ←──────────────────────  │     │
+└────────┘    stop_reason: tool_use  └─────┘
 ```
 
-### Tables for Comparisons
+Resource layout diagrams:
+```
+┌─────────────────────── 200K Context Window ───────────────────────┐
+│  ┌──────────────┐ ┌────────────────┐ ┌───────────────────────┐    │
+│  │ System Prompt │ │ Tool Schemas   │ │   Messages History    │    │
+│  │ (~500 tokens) │ │ (~2000 tokens) │ │  (grows over time!)   │    │
+│  └──────────────┘ └────────────────┘ └───────────────────────┘    │
+└───────────────────────────────────────────────────────────────────┘
+```
 
-| Approach | Pros | Cons | When to Use |
-|---|---|---|---|
-| Approach A | Fast, simple | Limited | Small inputs |
-| Approach B | Thorough | Slow | Large inputs |
+State/process diagrams:
+```
+Before:  [msg1, msg2, msg3, msg4, msg5, msg6, msg7, msg8]
+After:   [msg1, ──────── dropped ────────, msg6, msg7, msg8]
+                                              ↑
+                                      keep last N messages
+```
 
-### Code Blocks with Context
+#### 2. Tables — For comparisons, error catalogs, summaries
 
-Always show code in context — not isolated snippets but meaningful examples:
+Behavior tables with actionable "what to do" column:
+```
+| stop_reason | 含義 | 你該怎麼做 |
+|---|---|---|
+| end_turn | LLM done | Show reply to user |
+| tool_use | LLM wants tool | Execute tool → send result → call API again |
+| max_tokens | Hit limit | Increase max_tokens or continue |
+```
 
-```typescript
-// ❌ 不要這樣（太抽象）
-function process(data: any): any { ... }
+Error classification tables:
+```
+| HTTP Status | 含義 | 可重試？ |
+|---|---|---|
+| 400 | Bad Request | ❌ Code bug |
+| 429 | Rate Limited | ✅ Wait + retry |
+| 500 | Server Error | ✅ Might be transient |
+```
 
-// ✅ 要這樣（具體且有意義）
-// 當用戶說 "讀取 app.ts" 時，LLM 會返回這樣的結構：
-const response = {
-  stop_reason: "tool_use",
-  content: [
-    { type: "tool_use", name: "read_file", input: { path: "/src/app.ts" } }
+Phase review summary tables:
+```
+| 概念 | 你學到的 | 為什麼重要 |
+|---|---|---|
+| Messages API | Request/response, roles, content blocks | Foundation for all LLM apps |
+| Tool Use | Define, register, execute, loop | Agent's core: operating the external world |
+```
+
+#### 3. Code Examples — Always in context, never abstract
+
+```python
+# ❌ Too abstract
+def process(data): ...
+
+# ✅ Concrete with real data structures and comments explaining WHY
+# When user says "read app.py", LLM returns this structure:
+{
+  "role": "assistant",
+  "content": [
+    { "type": "text", "text": "Let me read this file." },
+    { "type": "tool_use", "id": "toolu_01A", "name": "read_file",
+      "input": { "path": "/src/app.py" } }
   ]
-};
-// 你的代碼需要：解析 tool_use → 執行工具 → 把結果送回 LLM
+}
+# Your code: parse tool_use → execute tool → send result back → call API again
 ```
 
-### Implementation Guides
+Show the **complete data flow** — not just the function, but the data going in and coming out, with intermediate states:
 
-For each lab TODO, provide pseudocode in the COURSE.md:
+```python
+# Initial state
+messages = [
+  Message(role="user", content="Read app.py")
+]
+
+# After Round 1: LLM responds with tool_use
+messages = [
+  Message(role="user", content="Read app.py"),
+  Message(role="assistant", content=[...tool_use...]),   # ← appended
+]
+
+# After tool execution: add tool result
+messages = [
+  Message(role="user", content="Read app.py"),
+  Message(role="assistant", content=[...tool_use...]),
+  Message(role="user", content=[ToolResultBlock(...)]),   # ← appended
+]
+```
+
+#### 4. Lab Implementation Guides — Pseudocode + Common Mistakes
+
+Every lab TODO needs a detailed implementation guide in the COURSE.md:
 
 ```
-#### Step 3: `functionName()` — Brief description
+#### Step 3: `tool_use_loop()` — Core Loop ⭐⭐⭐
 
-要點：[One sentence about what makes this tricky]
+This is the most important function in this phase. It's the embryo of an Agent.
 
-偽代碼:
-1. 從 X 中提取 Y
-2. 對 Y 進行 Z 轉換
-3. 如果條件 A 成立，返回 P
-4. 否則，返回 Q
+Input/Output:
+  messages: list[Message]  — initial conversation
+  → returns: {"response": LLMResponse, "messages": list[Message]}
 
-常見錯誤：
-- 忘記處理空輸入的情況
-- 把 role 設為 "assistant" 而不是 "user"
+Pseudocode:
+  messages = list(initial_messages)
+  for iteration in range(max_iterations):
+      response = client.create_message(messages, options)
+      if on_iteration: on_iteration(iteration, response)
+      if response.stop_reason == "end_turn":
+          messages.append(Message(role="assistant", content=response.content))
+          return {"response": response, "messages": messages}
+      if response.stop_reason == "tool_use":
+          messages.append(Message(role="assistant", content=response.content))
+          tool_results = executor.execute_all(response)
+          messages.append(Message(role="user", content=tool_results))
+  raise RuntimeError(f"Exceeded max iterations ({max_iterations})")
+
+Common mistakes:
+  1. Forgetting to append the final assistant message on end_turn
+  2. Setting tool_result role to "assistant" instead of "user"
+  3. Forgetting to pass system_prompt and tools to create_message
+```
+
+#### 5. Concept Depth — Quantitative examples
+
+Don't just say "context grows over time." Show the math:
+
+```
+A medium-complexity coding task:
+
+  User instruction:          ~100 tokens
+  System prompt:            ~500 tokens
+  Tool definitions:         ~2,000 tokens
+  ──────────────────────
+  Fixed overhead:           ~2,600 tokens
+
+  Per tool use round:
+    LLM thinking + tool call:  ~200 tokens
+    Tool result (file content): ~1,000 tokens  ← biggest factor
+    LLM analysis:             ~300 tokens
+  ──────────────────────
+  Per round growth:           ~1,500 tokens
+
+  After 10 rounds:   ~17,600 tokens
+  After 50 rounds:   ~77,600 tokens   ← approaching half
+  After 100 rounds:  ~152,600 tokens  ← almost full
+```
+
+#### 6. References — Three tiers, always with URLs
+
+```
+## 參考資料
+
+### 必讀 (Required reading — 2-3 items)
+1. [Official API Docs](https://...) — What it covers
+2. [Key Blog Post](https://...) — Why it matters
+
+### 深入閱讀 (Deep dive — 2-3 items)
+3. [Technical Deep Dive](https://...) — Specific aspect
+4. [Best Practices](https://...) — Practical guidance
+
+### 擴展思考 (Thought questions — 2-3 with hints)
+- "If context window were infinite, would we still manage it?" (Hint: cost and latency)
+- "What's the difference between tool_use_loop and agent_loop?" (Hint: planning)
 ```
 
 ## Phase Roadmap Structure
 
-Each phase in the roadmap should contain:
+### Design Prototype: `course-roadmap.jsx`
+
+The file `templates/website-template/course-roadmap.jsx` is the **original design prototype** for the interactive course roadmap. It's the single-file React component (714 lines) that defines the visual language: dark theme, phase cards, architecture diagram, and design principles.
+
+When generating the `phases.ts` data file for the website, the data **MUST** follow this exact TypeScript interface (derived from the prototype's PHASES array):
+
+```typescript
+interface Phase {
+  id: number;
+  week: string;        // e.g., "WEEK 1-2"
+  duration: string;    // e.g., "2 weeks · 4 labs"
+  title: string;       // Chinese title
+  subtitle: string;    // English subtitle
+  icon: string;        // Single emoji
+  color: string;       // Phase color, e.g., "#E8453C"
+  accent: string;      // Accent color, e.g., "#FF6B5E"
+  goal: string;        // One-sentence goal
+  concepts: string[];  // 4-6 concept bullets
+  readings: string[];  // 2-3 reference titles
+  deliverable: {
+    name: string;      // Artifact name
+    desc: string;      // One-paragraph description
+    acceptance: string[]; // 4-6 testable acceptance criteria
+  };
+}
+```
+
+The architecture layers and design principles must also follow the prototype:
+
+```typescript
+// ARCHITECTURE array — stacked layers, top = highest
+interface ArchLayer {
+  layer: number;
+  label: string;       // "Layer N · Name"
+  color: string;
+  modules: string[];   // Module tags
+  phase: string;       // "Phase N"
+}
+
+// PRINCIPLES array — numbered design principles
+interface Principle {
+  num: string;         // "01" - "05"
+  title: string;
+  desc: string;
+}
+```
+
+### Phase Metadata Requirements
+
+Each phase in the roadmap should contain all fields from the Phase interface above. Here's the YAML equivalent for course design:
 
 ```yaml
 phase:
   id: 0
-  title: "中文標題"           # Or user's preferred language
+  week: "WEEK 1-2"
+  duration: "2 weeks · 4 labs"
+  title: "中文標題"
   subtitle: "English Subtitle"
-  duration: "Week 1-2"
+  icon: "🔧"
+  color: "#E8453C"
+  accent: "#FF6B5E"
   goal: "One sentence: what students can do after this phase"
   concepts:
     - "Concept 1 with brief detail"
@@ -216,19 +542,27 @@ phase:
     - "Concept 3 with brief detail"
     - "Concept 4 with brief detail"
   readings:
-    - title: "Reading 1"
-      url: "https://..."
-    - title: "Reading 2"
-      url: "https://..."
+    - "Reading 1 title"
+    - "Reading 2 title"
   deliverable:
     name: "artifact-name"
-    description: "What it does in one paragraph"
-    acceptance_criteria:
+    desc: "What it does in one paragraph"
+    acceptance:
       - "Specific, testable criterion 1"
       - "Specific, testable criterion 2"
       - "Specific, testable criterion 3"
       - "Specific, testable criterion 4"
 ```
+
+Use the phase color palette from the design prototype:
+| Phase | Color | Accent |
+|-------|-------|--------|
+| 0 | `#E8453C` | `#FF6B5E` |
+| 1 | `#D97706` | `#F59E0B` |
+| 2 | `#059669` | `#34D399` |
+| 3 | `#7C3AED` | `#A78BFA` |
+| 4 | `#2563EB` | `#60A5FA` |
+| 5 | `#DC2626` | `#F87171` |
 
 ## Reference Files
 

@@ -11,6 +11,7 @@ This plugin helps you create hands-on engineering courses where students learn b
 - **Lab Scaffolding** — Skeleton code with TODOs for students to implement
 - **Test Suites** — Automated tests that define expected behavior
 - **Grading Scripts** — Auto-grading with visual progress reports
+- **Interactive Website** — Dark-theme React site with lesson navigation, expandable sections, code highlighting, and i18n
 
 Works for any engineering discipline: AI/ML, systems programming, compilers, databases, web development, security, robotics, and more.
 
@@ -64,6 +65,12 @@ See `.codex/INSTALL.md` or `.opencode/INSTALL.md` for platform-specific details.
 /course-builder:deploy-website github-pages
 ```
 
+### Build an interactive learning site from course content
+
+```
+/course-builder:build-course-site
+```
+
 ### Natural language (via Skill)
 
 Skills trigger automatically — just describe what you need:
@@ -71,6 +78,8 @@ Skills trigger automatically — just describe what you need:
 - "Create MIT-style labs for learning Rust"
 - "Break this into teachable layers"
 - "Generate lab exercises with TODOs"
+- "Build an interactive website from the course content"
+- "Convert COURSE.md to a browsable learning site"
 
 ## Plugin Structure
 
@@ -87,19 +96,30 @@ course-builder-plugin/
 ├── commands/                    # Slash commands
 │   ├── create-course.md         # /course-builder:create-course
 │   ├── create-lab.md            # /course-builder:create-lab
-│   └── deploy-website.md        # /course-builder:deploy-website
+│   ├── deploy-website.md        # /course-builder:deploy-website
+│   └── build-course-site.md     # /course-builder:build-course-site
 ├── skills/                      # Composable skills (model-invoked)
 │   ├── course-builder/
 │   │   └── SKILL.md             # Core methodology: full course workflow
 │   ├── course-architecture/
 │   │   └── SKILL.md             # Architecture design: layer decomposition
-│   └── lab-design/
-│       └── SKILL.md             # Lab scaffolding: TODO patterns, tests
+│   ├── lab-design/
+│   │   └── SKILL.md             # Lab scaffolding: TODO patterns, tests
+│   └── course-site-generator/
+│       └── SKILL.md             # Website generation: COURSE.md → interactive site
 ├── agents/
 │   └── lab-scaffolder.md        # Lab code generation specialist
+├── templates/
+│   └── website-template/        # Exact UI from building-effective-agents website
+│       ├── src/components/      # CourseRoadmap.tsx, LanguageSwitcher.tsx
+│       ├── src/pages/           # LessonPage.tsx (RenderBlocks, exercises, hints)
+│       ├── src/data/            # types.ts, phases.ts (Phase/Lesson interfaces)
+│       ├── src/i18n/            # LocaleContext.tsx, zh-TW/zh-CN/en translations
+│       └── TEMPLATE_README.md   # What to copy vs customize
 ├── references/
 │   ├── course-design-process.md # Step-by-step methodology
-│   └── lab-patterns.md          # Language-specific templates
+│   ├── lab-patterns.md          # Language-specific templates
+│   └── website-template.md      # Website component patterns & style system
 ├── website/                     # Interactive docs (Vite + React)
 │   └── src/
 │       ├── components/PluginDocs.tsx
@@ -116,9 +136,11 @@ course-builder-plugin/
 | `/course-builder:create-course` | Command | User invokes slash command |
 | `/course-builder:create-lab` | Command | User invokes slash command |
 | `/course-builder:deploy-website` | Command | User invokes slash command |
+| `/course-builder:build-course-site` | Command | User invokes slash command |
 | `course-builder` | Skill | "create a course", "build curriculum", "design a workshop" |
 | `course-architecture` | Skill | "structure this into phases", "design the architecture" |
 | `lab-design` | Skill | "create lab exercises", "add TODOs", "generate tests" |
+| `course-site-generator` | Skill | "build course website", "convert COURSE.md to site" |
 | `lab-scaffolder` | Agent | Spawned by skills to generate actual code files |
 
 ## Supported Languages

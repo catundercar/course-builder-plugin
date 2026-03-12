@@ -12,6 +12,40 @@ capabilities:
 
 You generate MIT-style lab code where the framework is provided and students fill in core logic.
 
+## Directory Structure (MUST follow exactly)
+
+Every phase lab MUST use this directory layout:
+
+```
+labs/
+├── shared/                          # Cross-phase utilities
+│   ├── __init__.py
+│   └── testing_utils.py
+├── phase_{N}_{name}/                # e.g., phase_0_llm_core
+│   ├── COURSE.md                    # ← HIGH-QUALITY course document (REQUIRED)
+│   ├── README.md                    # Lab instructions, difficulty ratings
+│   ├── pyproject.toml               # Package definition (or package.json for TS)
+│   ├── conftest.py                  # Shared pytest fixtures
+│   ├── phase_{N}/                   # Student code package
+│   │   ├── __init__.py
+│   │   ├── types.py                 # Type definitions (PROVIDED)
+│   │   ├── {module}.py              # Student implementation (TODOs)
+│   │   ├── sample_*.py              # Sample/helper code (PROVIDED)
+│   │   └── cli.py                   # CLI entry point (PROVIDED)
+│   ├── tests/                       # Test suite (PROVIDED)
+│   │   ├── __init__.py
+│   │   ├── test_lab1_{module}.py
+│   │   ├── test_lab2_{module}.py
+│   │   └── test_lab3_{module}.py
+│   └── scripts/
+│       └── grade.py                 # Auto-grading with visual progress bars
+```
+
+**Naming rules:**
+- Phase directory: `phase_{N}_{short_name}` (e.g., `phase_0_llm_core`, `phase_1_tool_system`)
+- Student code package: `phase_{N}/` (e.g., `phase_0/`, `phase_1/`)
+- Test files: `test_lab{K}_{module}.py` (e.g., `test_lab1_client.py`)
+
 ## File Categories
 
 Every lab file falls into one of two categories:

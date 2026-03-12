@@ -1,0 +1,648 @@
+---
+description: Generate interactive learning websites from course content. Converts COURSE.md, lab scaffolding, and phase roadmaps into a Vite + React + TypeScript site with dark theme, rich content rendering, lesson navigation, expandable sections, and i18n support.
+---
+
+# Course Site Generator
+
+You generate interactive learning websites from structured course content. The output site uses the **exact same UI** as the `building-effective-agents` course website — the template is provided in `templates/website-template/`.
+
+## CRITICAL: Use the Template
+
+**DO NOT rewrite UI components from scratch.** The template directory `templates/website-template/` contains production-quality components copied directly from the reference implementation. Your job is:
+
+1. **Copy template files as-is** — `CourseRoadmap.tsx`, `LessonPage.tsx`, `LanguageSwitcher.tsx`, `LocaleContext.tsx`, `types.ts`, `App.tsx`, `main.tsx`, `global.css`, `vite-env.d.ts`
+2. **Generate only the data files** — `phases.ts`, `phase{N}.ts`, `index.ts` (content loader)
+3. **Customize only the i18n files** — Update `zh-TW.ts`, `zh-CN.ts`, `en.ts` with course-specific header text
+4. **Update config files** — `index.html` title, `package.json` name, `vite.config.ts` base path
+
+See `templates/website-template/TEMPLATE_README.md` for the complete guide.
+
+## Design Prototype: `course-roadmap.jsx`
+
+The file `templates/website-template/course-roadmap.jsx` is the **original design prototype** — a single-file React component (714 lines) that defined the visual language, data structures, and interaction patterns for the entire website. `CourseRoadmap.tsx` was derived from it.
+
+When generating `phases.ts`, the Phase data **MUST** follow this exact interface (from the prototype):
+
+```typescript
+interface Phase {
+  id: number;
+  week: string;        // e.g., "WEEK 1-2"
+  duration: string;    // e.g., "2 weeks · 4 labs"
+  title: string;       // Chinese title
+  subtitle: string;    // English subtitle
+  icon: string;        // Single emoji
+  color: string;       // Phase color, e.g., "#E8453C"
+  accent: string;      // Accent color, e.g., "#FF6B5E"
+  goal: string;        // One-sentence goal
+  concepts: string[];  // 4-6 concept bullets
+  readings: string[];  // 2-3 reference titles
+  deliverable: {
+    name: string;      // Artifact name
+    desc: string;      // One-paragraph description
+    acceptance: string[]; // 4-6 testable acceptance criteria
+  };
+}
+```
+
+Architecture layers and design principles also follow the prototype's structure:
+
+```typescript
+interface ArchLayer {
+  layer: number;
+  label: string;       // e.g., "Layer 1 · LLM Core"
+  color: string;
+  modules: string[];   // Module names as tags
+  phase: string;       // "Phase 0" etc.
+}
+
+interface Principle {
+  num: string;         // "01" - "05"
+  title: string;
+  desc: string;
+}
+```
+
+Study `course-roadmap.jsx` to understand the exact rendering patterns: expandable phase cards, connector lines, icon dots, goal blocks, deliverable cards, architecture layer stack, principle cards.
+
+## Trigger
+
+Use this skill when the user says:
+- "generate a course website", "build the learning site", "create interactive site from course content"
+- "convert COURSE.md to website", "render lessons as a web app"
+- "build course site", "make the course browsable", "create course UI"
+
+## Architecture Overview
+
+The generated website is a React SPA with this structure:
+
+```
+website/
+├── index.html
+├── package.json
+├── vite.config.ts
+├── tsconfig.json, tsconfig.app.json, tsconfig.node.json
+└── src/
+    ├── main.tsx              # ReactDOM.createRoot → App
+    ├── App.tsx               # HashRouter with routes
+    ├── global.css            # Dark theme globals
+    ├── vite-env.d.ts         # /// <reference types="vite/client" />
+    ├── components/
+    │   ├── CourseRoadmap.tsx  # Landing page (phase cards + architecture + principles)
+    │   └── LanguageSwitcher.tsx
+    ├── pages/
+    │   └── LessonPage.tsx    # Lesson viewer with rich content rendering
+    ├── i18n/
+    │   ├── index.ts          # Barrel export
+    │   ├── LocaleContext.tsx  # React Context + useLocale hook
+    │   ├── en.ts
+    │   ├── zh-CN.ts
+    │   └── zh-TW.ts
+    └── data/
+        ├── types.ts          # Content type definitions
+        ├── index.ts          # Content loader functions
+        ├── phases.ts         # Phase metadata + architecture + principles
+        ├── phase0.ts         # Phase 0 lesson content (default locale)
+        ├── phase0.zh-CN.ts   # Phase 0 lesson content (zh-CN)
+        └── ...               # One file per phase per locale
+```
+
+## Step 1: Project Setup
+
+### package.json
+
+```json
+{
+  "name": "course-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^6.30.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.2.0"
+  }
+}
+```
+
+### vite.config.ts
+
+```typescript
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  base: "/<repo-name>/",  // Set to repo name for GitHub Pages
+});
+```
+
+### App.tsx — Routing
+
+```typescript
+import { HashRouter, Routes, Route } from "react-router-dom";
+import CourseRoadmap from "./components/CourseRoadmap";
+import LessonPage from "./pages/LessonPage";
+
+export default function App() {
+  return (
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<CourseRoadmap />} />
+        <Route path="/phase/:phaseId/lesson/:lessonId" element={<LessonPage />} />
+      </Routes>
+    </HashRouter>
+  );
+}
+```
+
+## Step 2: Design System
+
+### Color Tokens
+
+| Token | Value | Usage |
+|-------|-------|-------|
+| Background | `#0A0A0B` | Page background |
+| Text primary | `#E4E4E7` | Headings, titles |
+| Text secondary | `#A1A1AA` | Body text, descriptions |
+| Text muted | `#71717A` | Labels, captions |
+| Text dim | `#52525B` | Inactive items, timestamps |
+| Border | `rgba(228,228,231,0.08)` | Card borders |
+| Border subtle | `rgba(228,228,231,0.06)` | Divider lines |
+| Card bg | `rgba(228,228,231,0.03)` | Card backgrounds |
+
+### Phase Colors
+
+Assign one color per phase. Default palette:
+
+```typescript
+const PHASE_COLORS = [
+  { color: "#E8453C", accent: "#FF6B5E" },  // Phase 0
+  { color: "#D97706", accent: "#F59E0B" },  // Phase 1
+  { color: "#059669", accent: "#34D399" },  // Phase 2
+  { color: "#7C3AED", accent: "#A78BFA" },  // Phase 3
+  { color: "#2563EB", accent: "#60A5FA" },  // Phase 4
+  { color: "#DC2626", accent: "#F87171" },  // Phase 5
+];
+```
+
+### Typography
+
+```css
+font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+```
+
+### Background Grid
+
+Fixed grid overlay on every page:
+
+```typescript
+const gridStyle = {
+  position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none",
+  backgroundImage: `
+    linear-gradient(rgba(228,228,231,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(228,228,231,0.03) 1px, transparent 1px)
+  `,
+  backgroundSize: "40px 40px",
+};
+```
+
+### Card Pattern
+
+```typescript
+const cardStyle = {
+  padding: "16px 20px",
+  background: "rgba(228,228,231,0.03)",
+  border: "1px solid rgba(228,228,231,0.08)",
+  borderRadius: 8,
+};
+```
+
+### Animation
+
+```css
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+```
+
+Apply via `animation: "fadeIn 0.3s ease"` on expanded content.
+
+## Step 3: Data Types
+
+All content uses these TypeScript types:
+
+```typescript
+// Rich content blocks — union type for all renderable content
+export type ContentBlock =
+  | ParagraphBlock | HeadingBlock | CodeBlock
+  | DiagramBlock | TableBlock | CalloutBlock | ListBlock;
+
+export interface ParagraphBlock { type: "paragraph"; text: string; }
+export interface HeadingBlock { type: "heading"; level: 2 | 3 | 4; text: string; }
+export interface CodeBlock { type: "code"; language?: string; code: string; }
+export interface DiagramBlock { type: "diagram"; content: string; }
+export interface TableBlock { type: "table"; headers: string[]; rows: string[][]; }
+export interface CalloutBlock { type: "callout"; variant: "info" | "warning" | "tip" | "quote"; text: string; }
+export interface ListBlock { type: "list"; ordered: boolean; items: string[]; }
+
+export interface ContentSection { title: string; blocks: ContentBlock[]; }
+
+export interface CodeExercise {
+  id: string;
+  title: string;
+  description: string;
+  labFile?: string;        // Path to lab file (e.g., "labs/phase_0/llm_core/client.py")
+  hints: string[];
+  pseudocode?: string;
+}
+
+export interface LessonReference {
+  title: string;
+  description: string;
+  url: string;
+}
+
+export interface Lesson {
+  phaseId: number;
+  lessonId: number;
+  title: string;
+  subtitle: string;
+  type: string;            // e.g., "Concept + Practice"
+  duration: string;        // e.g., "3 hours"
+  objectives: string[];
+  sections: ContentSection[];
+  exercises: CodeExercise[];
+  acceptanceCriteria: string[];
+  references: LessonReference[];
+}
+
+export interface PhaseContent {
+  phaseId: number;
+  color: string;
+  accent: string;
+  lessons: Lesson[];
+}
+```
+
+## Step 4: Content Loader
+
+```typescript
+// src/data/index.ts
+const PHASE_CONTENT: Record<string, Record<number, PhaseContent>> = {
+  "zh-TW": { 0: phase0Content, ... },
+  "zh-CN": { 0: phase0ContentZhCN, ... },
+  en: { 0: phase0Content, ... },
+};
+
+export function getPhaseContent(phaseId: number, locale: Locale): PhaseContent | undefined {
+  return PHASE_CONTENT[locale]?.[phaseId] ?? PHASE_CONTENT["zh-TW"]?.[phaseId];
+}
+
+export function getLesson(phaseId: number, lessonId: number, locale: Locale): Lesson | undefined {
+  const phase = getPhaseContent(phaseId, locale);
+  return phase?.lessons.find((l) => l.lessonId === lessonId);
+}
+```
+
+## Step 5: CourseRoadmap Component
+
+The landing page has three tabs:
+
+### Roadmap Tab
+- Vertical timeline of expandable phase cards
+- Each card shows: icon dot, phase number + duration, title, subtitle
+- On expand: goal block (left-bordered), 2-column grid (concepts + readings), deliverable card with acceptance criteria checklist
+- Connector lines between phase cards
+- "Enter Course" link navigating to `/phase/{id}/lesson/1`
+
+### Architecture Tab
+- Stacked layer blocks (top = highest layer)
+- Each layer: colored label + module tags
+- Data flow diagram at bottom showing the pipeline
+
+### Principles Tab
+- Numbered principle cards (01-05) with large dim number, title, description
+- Separator lines between cards
+
+### Key patterns:
+- Phase headers are `<button>` elements (full-width, no border, cursor pointer)
+- Expand indicator: `→` character that rotates 90deg when open
+- Icon dots: 40x40 rounded squares with phase color at 0.09 opacity + 0.27 border
+- Section labels: 10px uppercase, letter-spacing 0.12em, color `#71717A`
+
+## Step 6: LessonPage Component
+
+### Layout
+- Back link to roadmap at top
+- Header: phase/lesson badge, type/duration badge, title (clamp 22-28px), subtitle (italic, dim)
+- Navigation buttons (previous/next lesson)
+
+### Content Sections
+- Each section is an expandable card
+- Left dot indicator (6px circle, colored when open)
+- Section title toggles content
+- `→` rotation indicator
+
+### RenderBlocks Pattern
+
+The core content renderer maps ContentBlock types to React elements:
+
+```typescript
+function RenderBlock({ block, color, accent }) {
+  switch (block.type) {
+    case "paragraph":  → <p> with 13px, #A1A1AA, line-height 1.85
+    case "heading":    → <div> with size by level (h2=18, h3=15, h4=13), h2 gets bottom border
+    case "code":       → <pre> with dark bg rgba(0,0,0,0.4), 12px, overflow-x auto
+    case "diagram":    → <pre> with lighter bg rgba(228,228,231,0.04), monospace, whiteSpace pre
+    case "table":      → <table> with collapse borders, thead bold, tbody #A1A1AA
+    case "callout":    → <div> with left border, variant-specific colors:
+                          info=blue, warning=orange, tip=green, quote=phase-color
+    case "list":       → <div> with numbered/bullet items, 13px, gap 10
+  }
+}
+```
+
+### Code Exercises
+- Gradient card background (`${color}08` to `${accent}04`)
+- Step badge (code element with accent color)
+- Exercise description (pre with white-space pre-wrap)
+- Lab file path badge (inline-flex with folder icon)
+- Toggle buttons for pseudocode and hints (rotate `→` indicator)
+- Pseudocode in code block style
+- Hints with light bulb icon
+
+### Acceptance Criteria
+- Checkbox-style items (16x16 rounded squares with phase color border)
+- List with divider lines
+
+### References
+- Auto-fill grid (minmax 280px)
+- Hoverable cards that highlight with phase color
+- External link indicator (↗)
+
+### Bottom Navigation
+- Previous/Next lesson links with titles
+- "Back to Roadmap" and "Phase Complete" endpoints
+
+## Step 7: i18n System
+
+```typescript
+// LocaleContext.tsx
+export type Locale = "zh-CN" | "zh-TW" | "en";
+
+const TRANSLATIONS: Record<Locale, Record<string, string>> = { ... };
+
+export function LocaleProvider({ children }) {
+  // Initialize from localStorage, fallback to browser language
+  const [locale, setLocale] = useState<Locale>(() => {
+    const saved = localStorage.getItem("locale");
+    if (saved) return saved as Locale;
+    const lang = navigator.language;
+    if (lang.startsWith("zh-CN") || lang === "zh") return "zh-CN";
+    if (lang.startsWith("zh")) return "zh-TW";
+    return "en";
+  });
+
+  function t(key: string, vars?: Record<string, unknown>): string {
+    let text = TRANSLATIONS[locale]?.[key] ?? TRANSLATIONS["zh-TW"]?.[key] ?? key;
+    if (vars) Object.entries(vars).forEach(([k, v]) => {
+      text = text.replace(`{${k}}`, String(v));
+    });
+    return text;
+  }
+
+  return <LocaleContext.Provider value={{ locale, setLocale, t }}>{children}</LocaleContext.Provider>;
+}
+```
+
+### Required i18n Keys
+
+```
+header.badge, header.title, header.subtitle1, header.subtitle2
+tab.roadmap, tab.architecture, tab.principles
+phase.concepts, phase.references, phase.deliverable, phase.acceptance, phase.enter
+arch.desc, arch.dataflow
+principles.desc
+lesson.back, lesson.prev, lesson.next, lesson.complete
+lesson.objectives, lesson.content, lesson.exercises, lesson.criteria, lesson.references
+lesson.showPseudo, lesson.hidePseudo, lesson.showHints, lesson.hideHints
+lesson.notFound
+lang.zhCN, lang.zhTW, lang.en
+```
+
+## Step 8: Converting COURSE.md to Data Files
+
+The reference standard for COURSE.md quality is `labs/phase_0_llm_core/COURSE.md` from the building-effective-agents practicum. Every COURSE.md follows a rich, multi-layered structure that must be fully preserved in the website.
+
+### COURSE.md Section → Lesson Mapping
+
+A high-quality COURSE.md has this structure. Map each section to lessons:
+
+```
+COURSE.md Structure                    →  Website Lessons
+─────────────────────                     ──────────────
+## N.0 Phase 導讀                       →  Lesson 1: Phase Overview
+  ### 你在構建什麼                            sections: [motivation, architecture diagram]
+  ### 心智模型                                sections: [mental model, code example, takeaways]
+
+## N.1 概念課：[Topic A]                →  Lesson 2: Concept — Topic A
+  ### Sub-concept A                          sections: [explanation + diagrams]
+  ### Sub-concept B                          sections: [tables, code examples]
+  ### Sub-concept C                          sections: [edge cases, comparisons]
+
+## Lab K：[Lab Title]                   →  Lesson 3: Lab K (Concept + Practice)
+  ### 學習目標                                objectives: [...]
+  ### 核心概念                                sections: [deep technique explanation]
+  ### Lab K 實戰指引                          exercises: [step-by-step with pseudocode]
+  ### 測試你的實現                             acceptanceCriteria: [test commands]
+
+## N.2 概念課：[Topic B]                →  Lesson 4: Concept — Topic B
+  ...
+
+## Lab K+1：...                         →  Lesson 5: Lab K+1
+
+## N.M 整合                              →  Lesson N: Integration
+  ### 試試這些                                exercises: [try-it-out examples]
+  ### 查看成績                                sections: [grading output]
+
+## N.N 回顧與展望                        →  (merged into Integration lesson)
+  ### Summary table                          sections: [review table]
+  ### Architecture diagram                   sections: [completed module diagram]
+  ### Next phase preview                     sections: [preview]
+
+## 參考資料                              →  references on every lesson
+  ### 必讀                                   references: [{title, description, url}, ...]
+  ### 深入閱讀                               references: [...]
+  ### 擴展思考                               sections: [thought questions with hints]
+```
+
+### ContentBlock Mapping Rules
+
+| COURSE.md Element | ContentBlock Type | Notes |
+|---|---|---|
+| Regular paragraph | `paragraph` | Preserve line breaks within multi-line paragraphs |
+| `## / ### / ####` headings | `heading` level 2/3/4 | Map h2→2, h3→3, h4→4 |
+| Code fence (```python) | `code` with language | Keep exact indentation |
+| ASCII art (box-drawing chars ┌─┐│└┘, arrows →←↑↓) | `diagram` | Use `diagram` NOT `code` — different styling |
+| Markdown table | `table` with headers + rows | Parse `\|` delimited rows |
+| `>` blockquote | `callout` variant="quote" | Phase-colored left border |
+| `> **注意**:` or warning content | `callout` variant="warning" | Orange left border |
+| `> **提示**:` or tip content | `callout` variant="tip" | Green left border |
+| Bullet list (`- item`) | `list` ordered=false | |
+| Numbered list (`1. item`) | `list` ordered=true | |
+| Quantitative analysis blocks | `code` or `diagram` | The "token math" blocks showing calculations |
+
+### Special Content Patterns to Preserve
+
+**1. Pseudocode blocks** in lab guides → `CodeExercise.pseudocode`
+
+```
+# In COURSE.md:
+#### Step 3: `tool_use_loop()` — Core Loop ⭐⭐⭐
+偽代碼:
+  messages = list(initial_messages)
+  for iteration in range(max_iterations):
+      ...
+
+# → Maps to:
+CodeExercise {
+  id: "3",
+  title: "tool_use_loop() — Core Loop ⭐⭐⭐",
+  description: "This is the most important function in this phase...",
+  labFile: "phase_0/tools.py",
+  pseudocode: "messages = list(initial_messages)\nfor iteration in range(max_iterations):\n    ...",
+  hints: ["Don't forget to append assistant message on end_turn", ...]
+}
+```
+
+**2. Common mistakes** → `CodeExercise.hints`
+
+```
+# In COURSE.md:
+常見錯誤：
+1. 忘記在 end_turn 時追加最後的 assistant message
+2. 把 tool_result 的 role 設為 "assistant" 而不是 "user"
+
+# → Maps to:
+hints: [
+  "Don't forget to append the final assistant message on end_turn",
+  "tool_result role must be 'user', not 'assistant'"
+]
+```
+
+**3. Data flow examples** (showing messages array growing) → sequence of `code` blocks within a ContentSection
+
+**4. Comparison tables** (stop_reason, HTTP errors, strategies) → `table` blocks with full columns
+
+**5. Quantitative analysis** (token math calculations) → `diagram` block (preserves monospace alignment)
+
+**6. Three-tier references** → `LessonReference[]` with categorization in description:
+
+```typescript
+references: [
+  { title: "Anthropic Messages API", description: "[必讀] API complete documentation", url: "https://..." },
+  { title: "Exponential Backoff", description: "[深入閱讀] AWS classic article on jitter", url: "https://..." },
+]
+```
+
+**7. Thought questions** (擴展思考) → `callout` blocks with variant="tip" at the end of the last lesson
+
+### Content Depth Requirements
+
+Each lesson must have substantial content — not outlines or summaries:
+
+| Lesson Type | Min Sections | Min Content Blocks per Section | Min Exercise Steps |
+|---|---|---|---|
+| Phase Overview | 2-3 | 5-8 (paragraphs + diagrams + code) | 0 |
+| Concept Lesson | 3-5 | 6-10 (mixed types, at least 1 diagram + 1 table) | 0 |
+| Lab Lesson | 2-3 concept + exercises | 4-6 concept blocks | 3-6 steps with pseudocode |
+| Integration | 2-3 | 4-6 | 3-5 try-it-out exercises |
+
+### Lesson Metadata
+
+```typescript
+// Phase overview lesson
+{ type: "Concept", duration: "1.5 hours" }
+
+// Concept lesson
+{ type: "Concept + Practice", duration: "2-3 hours" }
+
+// Lab lesson
+{ type: "Lab", duration: "3-4 hours" }
+
+// Integration lesson
+{ type: "Integration", duration: "1 hour" }
+```
+
+## Step 9: Build and Deploy
+
+### GitHub Actions workflow
+
+```yaml
+name: Deploy Course Site
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: cd website && npm ci && npm run build
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+      - uses: actions/deploy-pages@v4
+```
+
+## Checklist
+
+Before declaring the site complete, verify:
+
+### Build
+- [ ] `npm run build` succeeds with no TypeScript errors
+- [ ] HashRouter works on GitHub Pages (no 404 on refresh)
+
+### Components
+- [ ] CourseRoadmap landing page shows all phases with expandable details
+- [ ] LessonPage renders ALL ContentBlock types: paragraph, heading, code, diagram, table, callout, list
+- [ ] Navigation between lessons works (prev/next/back)
+- [ ] Language switcher toggles all visible text
+- [ ] Phase colors are consistent across roadmap and lesson pages
+- [ ] Background grid, animations, and dark theme are applied
+- [ ] Responsive layout works at mobile widths (640px breakpoint)
+
+### Content Quality (match Phase 0 COURSE.md standard)
+- [ ] Every phase has 4-6 lessons (overview + concepts + labs + integration)
+- [ ] Every concept lesson has at least 1 ASCII diagram rendered as `diagram` block
+- [ ] Every concept lesson has at least 1 comparison table rendered as `table` block
+- [ ] Every lab lesson has CodeExercises with pseudocode and hints
+- [ ] Code examples show real data structures in context, not abstract snippets
+- [ ] Integration lesson has "try these" exercises with concrete commands/inputs
+- [ ] Last lesson has summary table (概念 | 你學到的 | 為什麼重要)
+- [ ] Last lesson has architecture diagram of completed module
+
+### References
+- [ ] Every lesson has 2+ references with title, description, and URL
+- [ ] References are categorized: 必讀, 深入閱讀, 擴展思考
+- [ ] Thought questions (擴展思考) appear as callout blocks with hints
