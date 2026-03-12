@@ -1,0 +1,5 @@
+node_modules/
+website/dist/
+website/.vite/
+*.local
+.DS_Store
