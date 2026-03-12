@@ -9,14 +9,15 @@ Generate complete, production-quality engineering courses with hands-on lab scaf
 
 ## Overview
 
-This skill produces six deliverables for each course:
+This skill produces seven deliverables for each course:
 
 1. **Architecture Diagram** — Layered system design where each layer = one phase
 2. **Phase Roadmap** — Interactive roadmap with concepts, readings, deliverables per phase
-3. **Course Content** (`COURSE.md`) — Deep concept explanations, diagrams, mental models
-4. **Lab Scaffolding** — Skeleton code with TODOs, test suites, grading scripts
-5. **README** — Lab instructions, suggested order, difficulty ratings
-6. **Interactive Website** — Dark-theme React site with lesson viewer, expandable sections, i18n (use the `course-site-generator` skill)
+3. **`course-roadmap.jsx`** — Standalone single-file React prototype (see "Generate course-roadmap.jsx" below)
+4. **Course Content** (`COURSE.md`) — Deep concept explanations, diagrams, mental models
+5. **Lab Scaffolding** — Skeleton code with TODOs, test suites, grading scripts
+6. **README** — Lab instructions, suggested order, difficulty ratings
+7. **Interactive Website** — Dark-theme React site with lesson viewer, expandable sections, i18n (use the `course-site-generator` skill)
 
 Read `references/course-design-process.md` for the complete step-by-step methodology.
 
@@ -24,14 +25,60 @@ Read `references/course-design-process.md` for the complete step-by-step methodo
 
 When the user asks to create a course:
 
-1. **Scope** — Confirm: subject, final artifact, duration, audience, tech stack, language
-2. **Architecture** — Design layered system (bottom-up, each layer = one phase)
-3. **Roadmap** — Define phases with concepts, readings, deliverables, acceptance criteria
-4. **Labs** — Create lab directory structure (see "Lab Directory Structure" below), generate scaffolding using the `lab-scaffolder` agent
-5. **Content** — Write a high-quality `COURSE.md` inside EACH phase's lab directory (see "Content Writing Guide" below)
-6. **Website** — Generate interactive learning site using the `course-site-generator` skill
+1. **Research** — Independently research the course topic before designing anything (see "Step 0: Topic Research" below)
+2. **Scope** — Confirm: subject, final artifact, duration, audience, tech stack, language
+3. **Architecture** — Design layered system (bottom-up, each layer = one phase)
+4. **Roadmap** — Define phases with concepts, readings, deliverables, acceptance criteria
+5. **`course-roadmap.jsx`** — Generate the standalone single-file React prototype (see "Generate course-roadmap.jsx" below)
+6. **Labs** — Create lab directory structure (see "Lab Directory Structure" below), generate scaffolding using the `lab-scaffolder` agent
+7. **Content** — Write a high-quality `COURSE.md` inside EACH phase's lab directory (see "Content Writing Guide" below)
+8. **Website** — Generate interactive learning site using the `course-site-generator` skill
 
-Always start from Step 1 unless the user has already provided sufficient context.
+Always start from Step 1 (Research) unless the user has already provided sufficient context.
+
+## Step 0: Topic Research
+
+**Before designing anything, you MUST research the course topic.** Do not rely solely on what the user provides or your training data — actively search for current, authoritative information.
+
+### Research Process
+
+1. **Web search** — Search for the topic using multiple queries:
+   - `"{topic}" best practices 2024 2025` — current state of the art
+   - `"{topic}" tutorial curriculum syllabus` — existing educational materials
+   - `"{topic}" architecture design patterns` — system decomposition approaches
+   - `"{topic}" common mistakes beginners` — what students struggle with
+   - `"{topic}" official documentation` — authoritative primary sources
+
+2. **Read key sources** — Fetch and read the top 3-5 results from each search. Focus on:
+   - Official documentation and guides (API docs, framework docs)
+   - Well-regarded tutorials and courses (university courses, official tutorials)
+   - Architecture and design pattern articles
+   - Blog posts from practitioners with real experience
+
+3. **Synthesize findings** — Before proceeding to scope/architecture, compile:
+   - **Core concepts**: What are the fundamental building blocks of this topic?
+   - **Layered decomposition**: How does the system naturally decompose into layers?
+   - **Learning path**: What order makes pedagogical sense (prerequisites, dependencies)?
+   - **Key references**: What are the must-read resources for students?
+   - **Common pitfalls**: What do beginners consistently get wrong?
+   - **Current best practices**: What does the industry recommend today (not 3 years ago)?
+
+4. **Combine with user input** — If the user provided reference materials, articles, URLs, or specific requirements:
+   - Read ALL provided materials thoroughly
+   - Use them as the **primary source of truth** for the course direction
+   - Supplement with your research to fill gaps, add depth, and find references
+   - If user materials conflict with your research, prefer the user's direction but flag the difference
+
+### Research Output
+
+After research, briefly share your findings with the user before proceeding:
+- "Based on my research, here's what I found about {topic}..."
+- Key architectural patterns discovered
+- Suggested layered decomposition
+- Notable references that should be included
+- Any surprises or important nuances
+
+This ensures the user can validate the direction before you invest effort in generating content.
 
 ## Lab Directory Structure
 
@@ -563,6 +610,64 @@ Use the phase color palette from the design prototype:
 | 3 | `#7C3AED` | `#A78BFA` |
 | 4 | `#2563EB` | `#60A5FA` |
 | 5 | `#DC2626` | `#F87171` |
+
+## Generate `course-roadmap.jsx`
+
+**After defining the Phase Roadmap (Step 4) and before generating labs**, you MUST create a `course-roadmap.jsx` file at the project root. This is a **standalone single-file React prototype** — a self-contained, runnable component that serves as the design prototype for the entire course website.
+
+### Why generate this file?
+
+- It's the **first visual artifact** — the user can open it immediately to see the course structure
+- It's the **authoritative data source** — PHASES, ARCHITECTURE, PRINCIPLES are all defined here with real content
+- It's the **design spec** for the website — `CourseRoadmap.tsx` and `phases.ts` are derived from it
+- It can run standalone with just React (no build tooling needed for quick preview)
+
+### File structure
+
+Follow the exact pattern from `templates/website-template/course-roadmap.jsx`:
+
+```jsx
+import { useState } from "react";
+
+// ─── Data ─────────────────────────────────────────────
+const PHASES = [
+  {
+    id: 0, week: "Phase 0", duration: "Week 1-2",
+    title: "...", subtitle: "...",
+    icon: "⬡", color: "#E8453C", accent: "#FF6B5E",
+    goal: "...",
+    concepts: ["...", "...", "..."],
+    readings: ["...", "..."],
+    deliverable: { name: "...", desc: "...", acceptance: ["...", "..."] },
+  },
+  // ... one entry per phase (typically 4-6 phases)
+];
+
+const ARCHITECTURE = [
+  { layer: N, label: "Layer N · Name", color: "...", modules: ["...", "..."], phase: "Phase N" },
+  // ... top layer first, bottom layer last
+];
+
+const PRINCIPLES = [
+  { num: "01", title: "...", desc: "..." },
+  // ... typically 5 principles
+];
+
+// ─── Component ────────────────────────────────────────
+export default function CourseRoadmap() {
+  // ... identical UI to templates/website-template/course-roadmap.jsx
+  // Three tabs: Roadmap, Architecture, Principles
+  // Expandable phase cards with all inline styles
+}
+```
+
+### Requirements
+
+1. **All data must be real** — Use the actual course content from your research and roadmap design, not placeholders
+2. **Follow the prototype exactly** — Copy the component logic and inline styles from `templates/website-template/course-roadmap.jsx`, only change the data (PHASES, ARCHITECTURE, PRINCIPLES)
+3. **Output path**: `course-roadmap.jsx` at the project root
+4. **Self-contained**: No external imports except React — all styles are inline, all data is hardcoded in the file
+5. **Content language**: Match the user's preferred language for data content (Chinese for Chinese users, English for English users, etc.)
 
 ## Reference Files
 

@@ -15,6 +15,7 @@ User's input: $ARGUMENTS
 ## Process
 
 1. **Discover course content**: Scan the project for:
+   - `course-roadmap.jsx` at the project root — **primary source** for PHASES, ARCHITECTURE, PRINCIPLES data. If it exists, extract the data directly from it to generate `phases.ts`.
    - Phase roadmap data (phases, concepts, readings, deliverables, acceptance criteria)
    - COURSE.md files in each `labs/phase_{N}_{name}/COURSE.md`
    - Lab scaffolding structure (file paths, test files, grading scripts)

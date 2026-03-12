@@ -4,14 +4,17 @@ Design and generate complete engineering practicum courses with MIT-style lab sc
 
 ## What It Does
 
-This plugin helps you create hands-on engineering courses where students learn by building real systems. It produces:
+This plugin helps you create hands-on engineering courses where students learn by building real systems. It automatically researches the topic, then produces:
 
 - **Course Roadmap** — Phased curriculum with concepts, readings, and deliverables
+- **`course-roadmap.jsx`** — Standalone single-file React prototype with visual roadmap, architecture diagram, and design principles
 - **Lesson Content** — Deep concept explanations with diagrams and mental models
 - **Lab Scaffolding** — Skeleton code with TODOs for students to implement
 - **Test Suites** — Automated tests that define expected behavior
 - **Grading Scripts** — Auto-grading with visual progress reports
 - **Interactive Website** — Dark-theme React site with lesson navigation, expandable sections, code highlighting, and i18n
+
+The LLM first researches the topic independently (web search for docs, tutorials, best practices), then combines findings with any user-provided materials to design an authoritative curriculum.
 
 Works for any engineering discipline: AI/ML, systems programming, compilers, databases, web development, security, robotics, and more.
 

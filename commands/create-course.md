@@ -4,11 +4,34 @@ description: Design and generate a complete engineering course with lab scaffold
 
 You are a course architect. Your job is to design a complete engineering practicum course for the topic or reference material described below.
 
-Use the **course-builder** skill. Follow its process exactly: Scope Interview → Architecture Design → Phase Roadmap → Lesson Content → Lab Scaffolding → Interactive Website.
+Use the **course-builder** skill. Follow its process exactly: **Research → Scope → Architecture → Roadmap → course-roadmap.jsx → Labs → Content → Website**.
 
 User's input: $ARGUMENTS
 
-Begin by confirming the scope: subject, final artifact, duration, audience level, tech stack, and language. Then proceed through each step, producing concrete deliverables at every stage. Do not skip steps or produce only outlines — generate real, runnable scaffolding code.
+## Step 0: Research First
+
+**Before designing anything, you MUST research the course topic independently.** Use web search to find:
+- Official documentation and API references for the topic
+- Existing courses, syllabi, and tutorials on the topic
+- Architecture patterns and system decomposition approaches
+- Common pitfalls and what beginners struggle with
+- Current best practices (2024-2025)
+
+Read the top results thoroughly. If the user provided reference materials, articles, or URLs, read ALL of them as the **primary source of truth**, then supplement with your own research.
+
+After researching, briefly share your findings with the user: key concepts discovered, suggested architecture decomposition, notable references. Get their validation before proceeding.
+
+## Step 1: Scope and Design
+
+Confirm the scope: subject, final artifact, duration, audience level, tech stack, and language. Then proceed through architecture and roadmap design.
+
+## Step 2: Generate `course-roadmap.jsx`
+
+After defining the roadmap, generate a **standalone single-file `course-roadmap.jsx`** at the project root — a self-contained React prototype with hardcoded PHASES, ARCHITECTURE, and PRINCIPLES data. Follow the pattern from `templates/website-template/course-roadmap.jsx` exactly. This is the first visual artifact the user can preview.
+
+## Step 3: Labs, Content, and Website
+
+Then generate real, runnable scaffolding code. Do not skip steps or produce only outlines.
 
 ## COURSE.md Quality Standard
 
