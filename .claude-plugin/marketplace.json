@@ -1,0 +1,20 @@
+{
+  "name": "course-builder-local",
+  "owner": {
+    "name": "Course Builder"
+  },
+  "plugins": [
+    {
+      "name": "course-builder",
+      "source": "./",
+      "description": "Design and generate complete engineering practicum courses with MIT-style lab scaffolding.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Course Builder"
+      },
+      "homepage": "https://github.com/catundercar/course-builder-plugin",
+      "license": "MIT",
+      "keywords": ["course", "education", "scaffolding", "labs", "MIT"]
+    }
+  ]
+}
