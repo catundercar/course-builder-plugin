@@ -8,7 +8,7 @@
       "name": "course-builder",
       "source": "./",
       "description": "Design and generate complete engineering practicum courses with MIT-style lab scaffolding.",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "Course Builder"
       },

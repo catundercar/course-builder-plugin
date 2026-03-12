@@ -33,7 +33,7 @@ User's input: $ARGUMENTS
    - `src/vite-env.d.ts` — Vite type reference (DO NOT MODIFY)
 
 3. **Generate data files** (these are the only files you write from scratch):
-   - `src/data/phases.ts` — Phase metadata with architecture layers, principles, deliverables
+   - `src/data/phases.ts` — **MUST** contain: `getPhases()` (Phase[] per locale), `getArchitecture()` (layer stack + dataflow), `getPrinciples()` (Principle[] per locale). CourseRoadmap.tsx imports all three. Follow the exact interfaces from `course-roadmap.jsx` prototype.
    - `src/data/phase{N}.ts` — Per-phase lesson content converted from COURSE.md (see skill for mapping rules)
    - `src/data/phase{N}.zh-CN.ts` — Simplified Chinese variant if applicable
    - `src/data/index.ts` — Content loader importing all phase files

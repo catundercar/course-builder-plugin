@@ -1,7 +1,7 @@
 {
   "name": "course-builder",
   "description": "Design and generate complete engineering practicum courses with MIT-style lab scaffolding. Produces course roadmaps, detailed lesson content, skeleton code with TODOs, test suites, and grading scripts for any technical topic.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": {
     "name": "Course Builder"
   },

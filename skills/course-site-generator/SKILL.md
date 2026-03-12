@@ -296,6 +296,126 @@ export interface PhaseContent {
 }
 ```
 
+## Step 3b: Generate `phases.ts` — Roadmap Data (CRITICAL)
+
+`CourseRoadmap.tsx` imports `getPhases`, `getPrinciples`, and `getArchitecture` from `../data/phases`. You **MUST** generate this file with all three datasets, localized for each language.
+
+```typescript
+// src/data/phases.ts
+import type { Locale } from "../i18n";
+
+// === Type definitions (match course-roadmap.jsx prototype) ===
+
+export interface Phase {
+  id: number;
+  week: string;        // "WEEK 1-2"
+  duration: string;    // "2 weeks · 4 labs"
+  title: string;       // Localized title
+  subtitle: string;    // English subtitle
+  icon: string;        // Single emoji
+  color: string;       // "#E8453C"
+  accent: string;      // "#FF6B5E"
+  goal: string;        // One-sentence goal
+  concepts: string[];  // 4-6 concept bullets
+  readings: string[];  // 2-3 reference titles
+  deliverable: {
+    name: string;
+    desc: string;
+    acceptance: string[];
+  };
+}
+
+export interface Architecture {
+  layers: {
+    layer: number;
+    label: string;     // "Layer N · Name"
+    color: string;
+    modules: string[];
+    phase: string;     // "Phase N"
+  }[];
+  dataflow: string;    // ASCII data flow description
+}
+
+export interface Principle {
+  num: string;         // "01" - "05"
+  title: string;
+  desc: string;
+}
+
+// === Architecture (shared across locales) ===
+
+const ARCHITECTURE: Architecture = {
+  layers: [
+    // Top layer first (highest), bottom layer last (lowest)
+    { layer: 5, label: "Layer 5 · CLI Interface", color: "#DC2626", modules: ["REPL", "Output"], phase: "Phase 5" },
+    // ... one entry per layer, matching the course architecture
+  ],
+  dataflow: "User Input → CLI → Agent Core → Workflow → Tools → LLM → Response",
+};
+
+export function getArchitecture(): Architecture {
+  return ARCHITECTURE;
+}
+
+// === Phases (one array per locale) ===
+
+const PHASES_ZH_TW: Phase[] = [
+  {
+    id: 0, week: "WEEK 1-2", duration: "2 weeks · 4 labs",
+    title: "LLM 核心", subtitle: "LLM Core",
+    icon: "🧠", color: "#E8453C", accent: "#FF6B5E",
+    goal: "能夠透過 API 與 LLM 對話，並處理工具呼叫循環",
+    concepts: ["Messages API", "Tool Use Protocol", "Stop Reasons", "Error Handling"],
+    readings: ["Anthropic Messages API", "Building Effective Agents"],
+    deliverable: {
+      name: "llm-core",
+      desc: "A working LLM client with tool use loop",
+      acceptance: ["Passes all Phase 0 tests", "Handles tool_use round trips", "..."],
+    },
+  },
+  // ... one entry per phase
+];
+
+const PHASES_ZH_CN: Phase[] = [ /* simplified Chinese */ ];
+const PHASES_EN: Phase[] = [ /* English */ ];
+
+const PHASES_MAP: Record<Locale, Phase[]> = {
+  "zh-TW": PHASES_ZH_TW,
+  "zh-CN": PHASES_ZH_CN,
+  en: PHASES_EN,
+};
+
+export function getPhases(locale: Locale): Phase[] {
+  return PHASES_MAP[locale] ?? PHASES_ZH_TW;
+}
+
+// === Principles (one array per locale) ===
+
+const PRINCIPLES_ZH_TW: Principle[] = [
+  { num: "01", title: "從簡單開始", desc: "只在需要時才增加複雜度..." },
+  // ... 5 principles total
+];
+
+const PRINCIPLES_ZH_CN: Principle[] = [ /* simplified Chinese */ ];
+const PRINCIPLES_EN: Principle[] = [ /* English */ ];
+
+const PRINCIPLES_MAP: Record<Locale, Principle[]> = {
+  "zh-TW": PRINCIPLES_ZH_TW,
+  "zh-CN": PRINCIPLES_ZH_CN,
+  en: PRINCIPLES_EN,
+};
+
+export function getPrinciples(locale: Locale): Principle[] {
+  return PRINCIPLES_MAP[locale] ?? PRINCIPLES_ZH_TW;
+}
+```
+
+**Requirements:**
+- Every field in the Phase interface is **mandatory** — `CourseRoadmap.tsx` renders all of them
+- ARCHITECTURE layers must match the course's layered architecture (from Step 2 of course-builder skill)
+- PRINCIPLES must reflect the course's design philosophy (typically 5 principles)
+- All three export functions (`getPhases`, `getPrinciples`, `getArchitecture`) must exist — `CourseRoadmap.tsx` calls them directly
+
 ## Step 4: Content Loader
 
 ```typescript
