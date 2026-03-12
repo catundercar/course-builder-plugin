@@ -16,13 +16,33 @@ Works for any engineering discipline: AI/ML, systems programming, compilers, dat
 
 ## Installation
 
-```bash
-# Clone the plugin
-git clone https://github.com/catundercar/course-builder-plugin
+### Claude Code
 
-# Load in Claude Code
+```bash
 claude --plugin-dir ./course-builder-plugin
 ```
+
+### Cursor
+
+```bash
+/add-plugin course-builder
+```
+
+### Codex
+
+```bash
+git clone https://github.com/catundercar/course-builder-plugin ~/.config/course-builder-plugin
+ln -s ~/.config/course-builder-plugin/skills ~/.codex/skills/course-builder
+```
+
+### OpenCode
+
+```bash
+git clone https://github.com/catundercar/course-builder-plugin ~/.config/opencode/course-builder-plugin
+ln -s ~/.config/opencode/course-builder-plugin/skills ~/.config/opencode/skills/course-builder
+```
+
+See `.codex/INSTALL.md` or `.opencode/INSTALL.md` for platform-specific details.
 
 ## Usage
 
@@ -46,47 +66,60 @@ claude --plugin-dir ./course-builder-plugin
 
 ### Natural language (via Skill)
 
-The `course-builder` skill also triggers automatically when you say things like:
+Skills trigger automatically — just describe what you need:
 - "Design a 12-week course on compiler construction"
 - "Create MIT-style labs for learning Rust"
-- "Turn this paper into a hands-on curriculum"
+- "Break this into teachable layers"
+- "Generate lab exercises with TODOs"
 
 ## Plugin Structure
 
 ```
 course-builder-plugin/
 ├── .claude-plugin/
-│   └── plugin.json              # Plugin manifest (official format)
+│   └── plugin.json              # Claude Code manifest
+├── .cursor-plugin/
+│   └── plugin.json              # Cursor manifest
+├── .codex/
+│   └── INSTALL.md               # Codex installation guide
+├── .opencode/
+│   └── INSTALL.md               # OpenCode installation guide
 ├── commands/                    # Slash commands
 │   ├── create-course.md         # /course-builder:create-course
 │   ├── create-lab.md            # /course-builder:create-lab
 │   └── deploy-website.md        # /course-builder:deploy-website
-├── skills/
-│   └── course-builder/
-│       └── SKILL.md             # Core methodology skill (model-invoked)
+├── skills/                      # Composable skills (model-invoked)
+│   ├── course-builder/
+│   │   └── SKILL.md             # Core methodology: full course workflow
+│   ├── course-architecture/
+│   │   └── SKILL.md             # Architecture design: layer decomposition
+│   └── lab-design/
+│       └── SKILL.md             # Lab scaffolding: TODO patterns, tests
 ├── agents/
-│   └── lab-scaffolder.md        # Lab scaffolding specialist agent
+│   └── lab-scaffolder.md        # Lab code generation specialist
 ├── references/
 │   ├── course-design-process.md # Step-by-step methodology
 │   └── lab-patterns.md          # Language-specific templates
-├── website/                     # Interactive plugin docs (Vite + React)
-│   ├── src/
-│   │   ├── components/
-│   │   │   └── PluginDocs.tsx   # Main docs UI (roadmap JSX style)
-│   │   └── i18n/                # zh-CN, zh-TW, en
-│   └── package.json
+├── website/                     # Interactive docs (Vite + React)
+│   └── src/
+│       ├── components/PluginDocs.tsx
+│       └── i18n/  zh-CN · zh-TW · en
+├── .github/workflows/
+│   └── deploy-pages.yml         # GitHub Pages auto-deploy
 └── README.md
 ```
 
 ## Components
 
-| Component | Type | Description |
+| Component | Type | Triggers on |
 |---|---|---|
-| `/course-builder:create-course` | Command | Full course creation workflow |
-| `/course-builder:create-lab` | Command | Single phase lab generation |
-| `/course-builder:deploy-website` | Command | Website deployment (GitHub Pages / Vercel / Netlify) |
-| `course-builder` | Skill | Core course design methodology (model-invoked) |
-| `lab-scaffolder` | Agent | Specialist for generating lab scaffolding code |
+| `/course-builder:create-course` | Command | User invokes slash command |
+| `/course-builder:create-lab` | Command | User invokes slash command |
+| `/course-builder:deploy-website` | Command | User invokes slash command |
+| `course-builder` | Skill | "create a course", "build curriculum", "design a workshop" |
+| `course-architecture` | Skill | "structure this into phases", "design the architecture" |
+| `lab-design` | Skill | "create lab exercises", "add TODOs", "generate tests" |
+| `lab-scaffolder` | Agent | Spawned by skills to generate actual code files |
 
 ## Supported Languages
 
@@ -98,7 +131,7 @@ Lab scaffolding patterns for:
 
 ## Website
 
-The plugin includes an interactive documentation website built with Vite + React, following the same dark-theme monospace style as the course roadmap.
+Interactive documentation following the dark-theme monospace style from `course-roadmap.jsx`.
 
 ```bash
 cd website
@@ -108,3 +141,8 @@ npm run build     # build to website/dist/
 ```
 
 Supports simplified Chinese (zh-CN), traditional Chinese (zh-TW), and English.
+
+## Inspired By
+
+- [superpowers](https://github.com/obra/superpowers) — multi-platform plugin architecture and composable skill design
+- [building-effective-agents](https://github.com/catundercar/building-effective-agents) — course roadmap JSX style and MIT lab model
