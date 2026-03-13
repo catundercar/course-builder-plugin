@@ -39,7 +39,7 @@ npm run dev       # http://localhost:5173/course-builder-plugin/
 npm run build     # outputs to website/dist/
 ```
 
-The `base` path in `website/vite.config.ts` must match the GitHub repo name for GitHub Pages deployment. Deployed via `.github/workflows/deploy-pages.yml`.
+The `base` path in `website/vite.config.ts` must match the GitHub repo name for GitHub Pages deployment. A workflow template is available at `templates/github-workflows/deploy-pages.yml`.
 
 ## Key Design Decisions
 
