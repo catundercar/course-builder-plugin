@@ -22,6 +22,18 @@ Works for any engineering discipline: AI/ML, systems programming, compilers, dat
 
 ### Claude Code
 
+**From GitHub (recommended):**
+
+```bash
+# Add the marketplace
+/plugin marketplace add catundercar/course-builder-plugin
+
+# Install the plugin
+/plugin install course-builder
+```
+
+**From local directory:**
+
 ```bash
 claude --plugin-dir ./course-builder-plugin
 ```
@@ -113,6 +125,8 @@ course-builder-plugin/
 ├── agents/
 │   └── lab-scaffolder.md        # Lab code generation specialist
 ├── templates/
+│   ├── github-workflows/
+│   │   └── deploy-pages.yml     # GitHub Pages deploy workflow template
 │   └── website-template/        # Exact UI from building-effective-agents website
 │       ├── src/components/      # CourseRoadmap.tsx, LanguageSwitcher.tsx
 │       ├── src/pages/           # LessonPage.tsx (RenderBlocks, exercises, hints)
@@ -127,8 +141,6 @@ course-builder-plugin/
 │   └── src/
 │       ├── components/PluginDocs.tsx
 │       └── i18n/  zh-CN · zh-TW · en
-├── .github/workflows/
-│   └── deploy-pages.yml         # GitHub Pages auto-deploy
 └── README.md
 ```
 
