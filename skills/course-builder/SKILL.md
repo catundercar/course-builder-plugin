@@ -9,15 +9,16 @@ Generate complete, production-quality engineering courses with hands-on lab scaf
 
 ## Overview
 
-This skill produces seven deliverables for each course:
+This skill produces eight deliverables for each course:
 
 1. **Architecture Diagram** — Layered system design where each layer = one phase
 2. **Phase Roadmap** — Interactive roadmap with concepts, readings, deliverables per phase
 3. **`course-roadmap.jsx`** — Standalone single-file React prototype (see "Generate course-roadmap.jsx" below)
-4. **Course Content** (`COURSE.md`) — Deep concept explanations, diagrams, mental models
+4. **Course Content** (`COURSE.{locale}.md`) — Per-language deep concept explanations, diagrams, mental models
 5. **Lab Scaffolding** — Skeleton code with TODOs, test suites, grading scripts
-6. **README** — Lab instructions, suggested order, difficulty ratings
-7. **Interactive Website** — Dark-theme React site with lesson viewer, expandable sections, i18n (use the `course-site-generator` skill)
+6. **Lab README** — Per-phase lab instructions, suggested order, difficulty ratings
+7. **Project README** (`README.md`) — Repository root README with course overview, quick start, project structure, tech stack, and references
+8. **Interactive Website** — Dark-theme React site with lesson viewer, expandable sections, i18n (use the `course-site-generator` skill)
 
 Read `references/course-design-process.md` for the complete step-by-step methodology.
 
@@ -26,15 +27,26 @@ Read `references/course-design-process.md` for the complete step-by-step methodo
 When the user asks to create a course:
 
 1. **Research** — Independently research the course topic before designing anything (see "Step 0: Topic Research" below)
-2. **Scope** — Confirm: subject, final artifact, duration, audience, tech stack, language
+2. **Scope** — Confirm: subject, final artifact, duration, audience, tech stack, content languages, **writing style**
 3. **Architecture** — Design layered system (bottom-up, each layer = one phase)
 4. **Roadmap** — Define phases with concepts, readings, deliverables, acceptance criteria
 5. **`course-roadmap.jsx`** — Generate the standalone single-file React prototype (see "Generate course-roadmap.jsx" below)
 6. **Labs** — Create lab directory structure (see "Lab Directory Structure" below), generate scaffolding using the `lab-scaffolder` agent
-7. **Content** — Write a high-quality `COURSE.md` inside EACH phase's lab directory (see "Content Writing Guide" below)
+7. **Content** — Write per-language `COURSE.{locale}.md` files inside EACH phase's lab directory (see "Content Writing Guide" and "Multi-Language Content" below)
 8. **Website** — Generate interactive learning site using the `course-site-generator` skill
 
 Always start from Step 1 (Research) unless the user has already provided sufficient context.
+
+### Scope Interview Additions
+
+During the Scope Interview, confirm TWO additional parameters:
+
+| Parameter | Question | Default |
+|---|---|---|
+| **Content Languages** | Which languages for content? (e.g., zh-TW, zh-CN, en) | User's language only |
+| **Writing Style** | Which writing style? (geektime / textbook / workshop) | `geektime` for beginner/intermediate |
+
+Read `references/content-writing-style.md` for the full style profile definitions. Apply the chosen style's rules to ALL content generation.
 
 ## Step 0: Topic Research
 
@@ -90,7 +102,9 @@ labs/
 │   ├── __init__.py
 │   └── testing_utils.py
 ├── phase_0_{name}/                  # Convention: phase_{N}_{short_name}
-│   ├── COURSE.md                    # ← HIGH-QUALITY course document (see Content Writing Guide)
+│   ├── COURSE.zh-TW.md             # ← Per-language course documents (see "Multi-Language Content")
+│   ├── COURSE.zh-CN.md             # ← Same structure, different language
+│   ├── COURSE.en.md                # ← One file per content language
 │   ├── README.md                    # Lab instructions, difficulty ratings, suggested order
 │   ├── pyproject.toml               # Python package definition (or package.json for TS)
 │   ├── conftest.py                  # Shared pytest fixtures
@@ -109,7 +123,7 @@ labs/
 │   └── scripts/
 │       └── grade.py                 # Auto-grading script with visual progress bars
 ├── phase_1_{name}/                  # Same structure for each phase
-│   ├── COURSE.md
+│   ├── COURSE.zh-TW.md             # (one per content language)
 │   ├── README.md
 │   ├── pyproject.toml
 │   ├── conftest.py
@@ -136,7 +150,7 @@ labs/
 
 | Category | Location | Students Modify? | Contains |
 |---|---|---|---|
-| COURSE.md | `phase_N_{name}/COURSE.md` | No (read-only reference) | Concepts, diagrams, pseudocode, references |
+| COURSE.{locale}.md | `phase_N_{name}/COURSE.{locale}.md` | No (read-only reference) | Concepts, diagrams, pseudocode, references (one per language) |
 | README.md | `phase_N_{name}/README.md` | No | Lab instructions, difficulty, setup |
 | Types | `phase_N/types.py` | No | All type definitions, dataclasses, enums |
 | Student code | `phase_N/{module}.py` | YES (TODOs here) | Function signatures, docstrings, TODO markers, HINTs |
@@ -145,20 +159,42 @@ labs/
 | CLI/Entry | `phase_N/cli.py` | No | Interactive entry point |
 | Helpers | `phase_N/sample_*.py` | No | Pre-built tools, fixtures, utilities |
 
-### COURSE.md Placement Rule
+### Multi-Language Content (COURSE.{locale}.md)
 
-**Every phase directory MUST contain a `COURSE.md` file.** This is non-negotiable.
+**Every phase directory MUST contain a `COURSE.{locale}.md` file for EACH content language specified in the scope.**
+
+If the user requested `zh-TW`, `zh-CN`, and `en`, then each phase directory must have:
 
 ```
-labs/phase_0_llm_core/COURSE.md      ← REQUIRED
-labs/phase_1_tool_system/COURSE.md   ← REQUIRED
-labs/phase_2_workflows/COURSE.md     ← REQUIRED
-labs/phase_3_agent_core/COURSE.md    ← REQUIRED
-labs/phase_4_orchestration/COURSE.md ← REQUIRED
-labs/phase_5_cli/COURSE.md           ← REQUIRED
+labs/phase_0_llm_core/
+├── COURSE.zh-TW.md    ← Traditional Chinese
+├── COURSE.zh-CN.md    ← Simplified Chinese
+├── COURSE.en.md       ← English
 ```
 
-Each COURSE.md must meet the full quality standard described in the "Content Writing Guide" section below. A COURSE.md that is just an outline or summary is NOT acceptable — it must be a complete, textbook-quality teaching document with:
+#### Rules for multi-language COURSE files:
+
+1. **Same structure, different language** — All locale files for a phase share the identical section structure, examples, diagrams, and code. Only the prose language differs.
+2. **Code stays in English** — Code blocks, variable names, and CLI commands are identical across all locales. Only comments may be translated.
+3. **Primary locale first** — Write the primary locale (usually the user's language) first. Then generate the other locales based on it.
+4. **Technical terms** — Use the standard localized term for each language (e.g., "注意力機制" in zh-TW, "注意力机制" in zh-CN, "Attention Mechanism" in en). Do NOT transliterate.
+5. **Naming convention** — Always use `COURSE.{locale}.md`, never bare `COURSE.md`. The locale suffix is mandatory.
+
+#### Generation workflow:
+
+```
+Step 1: Write COURSE.zh-TW.md (or whatever the primary locale is)
+         ↓ same structure, translated prose
+Step 2: Generate COURSE.zh-CN.md
+         ↓ same structure, translated prose
+Step 3: Generate COURSE.en.md
+```
+
+The `course-site-generator` skill reads these per-language files directly — NO hardcoded translations in frontend code needed.
+
+### Content Quality Standard
+
+Each COURSE.{locale}.md must meet the full quality standard described in the "Content Writing Guide" section below AND the chosen writing style profile from `references/content-writing-style.md`. A COURSE file that is just an outline or summary is NOT acceptable — it must be a complete teaching document with:
 - Phase overview with ASCII architecture diagram and mental model
 - Deep concept lessons with diagrams, tables, and contextual code examples
 - Lab implementation guides with pseudocode and common mistakes
@@ -258,13 +294,18 @@ After completing each phase, students should have something that **runs**. Not j
 
 This creates a sense of progress and makes debugging easier.
 
-## Content Writing Guide — COURSE.md Quality Standard
+## Content Writing Guide — COURSE.{locale}.md Quality Standard
 
-Every `COURSE.md` must meet the quality bar of a real engineering textbook. The reference standard is `labs/phase_0_llm_core/COURSE.md` from the building-effective-agents practicum. Study that file before writing any course content.
+Every `COURSE.{locale}.md` must meet the quality bar defined by the chosen **writing style profile** (see `references/content-writing-style.md`).
 
-### COURSE.md Document Structure
+**IMPORTANT**: Before writing any content:
+1. Read `references/content-writing-style.md` and apply the chosen style profile (default: `geektime`)
+2. Study the lab source code for this phase — understand every TODO's requirements
+3. Distill genuine insights, not paraphrased definitions
 
-Each phase's COURSE.md must follow this exact structure with all sections:
+### COURSE.{locale}.md Document Structure
+
+Each phase's COURSE.{locale}.md must follow this exact structure with all sections:
 
 ```
 ## N.0 Phase 導讀：為什麼從這裡開始？
@@ -669,11 +710,53 @@ export default function CourseRoadmap() {
 4. **Self-contained**: No external imports except React — all styles are inline, all data is hardcoded in the file
 5. **Content language**: Match the user's preferred language for data content (Chinese for Chinese users, English for English users, etc.)
 
+## Project README
+
+**Every course repository MUST have a `README.md` at the project root.** This is the first thing users see on GitHub. Generate it after the labs and website are complete.
+
+### Required Sections
+
+```markdown
+# {Course Title}
+
+{One-paragraph description: what this course teaches, what you'll build, what tech stack}
+
+**[Online Course Website]({GitHub Pages URL})**
+
+## Course Overview
+{Table: Phase | Topic | Key Concepts — one row per phase}
+
+## Quick Start
+{Clone, install deps, run a lab, run website locally}
+
+## Project Structure
+{Directory tree with comments explaining each directory}
+
+## Tech Stack
+{Languages, frameworks, tools for both labs and website}
+
+## Course Design Philosophy
+{3-5 numbered principles: bottom-up, concepts-first, scaffold-not-answer, etc.}
+
+## References
+{3-5 key reference materials with URLs}
+
+## License
+{License type}
+```
+
+### Rules
+- GitHub Pages URL follows pattern: `https://{username}.github.io/{repo-name}/`
+- Quick Start must include both lab usage AND website local dev commands
+- Project structure should show actual directory names, not placeholders
+- Keep it concise — README is an entry point, not the course itself
+
 ## Reference Files
 
 Read these for detailed guidance on specific aspects:
 
 - `../../references/course-design-process.md` — Full step-by-step methodology with examples
 - `../../references/lab-patterns.md` — Language-specific scaffolding patterns and templates
+- `../../references/content-writing-style.md` — Writing style profiles (geektime, textbook, workshop). **Read this before writing any COURSE content.**
 
 Use the `lab-scaffolder` agent (in `../../agents/lab-scaffolder.md`) when generating actual lab code.

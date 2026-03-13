@@ -1,21 +1,49 @@
 ---
-description: Generate interactive learning websites from course content. Converts COURSE.md, lab scaffolding, and phase roadmaps into a Vite + React + TypeScript site with dark theme, rich content rendering, lesson navigation, expandable sections, and i18n support.
+description: Generate interactive learning websites from course content. Converts per-language COURSE.{locale}.md files, lab scaffolding, and phase roadmaps into a Vite + React + TypeScript site with dark theme, rich content rendering, lesson navigation, expandable sections, and i18n support.
 ---
 
 # Course Site Generator
 
 You generate interactive learning websites from structured course content. The output site uses the **exact same UI** as the `building-effective-agents` course website — the template is provided in `templates/website-template/`.
 
-## CRITICAL: Use the Template
+## CRITICAL: Use the Template — Strict Enforcement
 
-**DO NOT rewrite UI components from scratch.** The template directory `templates/website-template/` contains production-quality components copied directly from the reference implementation. Your job is:
+**DO NOT rewrite UI components from scratch. DO NOT "improve" or "enhance" template components.** The template directory `templates/website-template/` contains production-quality components copied directly from the reference implementation.
 
-1. **Copy template files as-is** — `CourseRoadmap.tsx`, `LessonPage.tsx`, `LanguageSwitcher.tsx`, `LocaleContext.tsx`, `types.ts`, `App.tsx`, `main.tsx`, `global.css`, `vite-env.d.ts`
-2. **Generate only the data files** — `phases.ts`, `phase{N}.ts`, `index.ts` (content loader)
-3. **Customize only the i18n files** — Update `zh-TW.ts`, `zh-CN.ts`, `en.ts` with course-specific header text
+### What You MUST Do
+
+1. **Copy template files VERBATIM** — These files must be copied exactly, with ZERO modifications:
+   - `CourseRoadmap.tsx`, `LessonPage.tsx`, `LanguageSwitcher.tsx`
+   - `LocaleContext.tsx`, `types.ts`, `App.tsx`, `main.tsx`
+   - `global.css`, `vite-env.d.ts`
+
+2. **Generate only the data files** — These are the ONLY files you create from scratch:
+   - `phases.ts` — Phase metadata, architecture layers, principles (localized)
+   - `phase{N}.{locale}.ts` — Per-phase, per-language lesson content (e.g., `phase0.zh-TW.ts`, `phase0.zh-CN.ts`, `phase0.en.ts`)
+   - `index.ts` — Content loader that imports all phase/locale data files
+
+3. **Customize only the i18n UI strings** — Update `zh-TW.ts`, `zh-CN.ts`, `en.ts` with course-specific header text (NOT lesson content — that comes from data files)
+
 4. **Update config files** — `index.html` title, `package.json` name, `vite.config.ts` base path
 
-See `templates/website-template/TEMPLATE_README.md` for the complete guide.
+### Template Verification Checklist
+
+**Before declaring the site complete, you MUST verify:**
+
+- [ ] Every template component file is an EXACT copy (diff should show 0 changes from template)
+- [ ] NO new components were created that duplicate template functionality
+- [ ] NO template components were "improved", "refactored", or "enhanced"
+- [ ] Data files follow the exact TypeScript interfaces from `types.ts`
+- [ ] All per-language data files exist for every configured locale
+
+### Why This Rule Exists
+
+In prior usage, the site generator rewrote template components instead of copying them, causing:
+- Inconsistent UI across courses
+- Lost features (responsive layout, accessibility, animations)
+- Wasted effort reimplementing what already works
+
+**If a template component is missing a feature**, flag it to the user and propose updating the template — do NOT work around it in the generated site.
 
 ## Design Prototype: `course-roadmap.jsx`
 
@@ -68,7 +96,7 @@ Study `course-roadmap.jsx` to understand the exact rendering patterns: expandabl
 
 Use this skill when the user says:
 - "generate a course website", "build the learning site", "create interactive site from course content"
-- "convert COURSE.md to website", "render lessons as a web app"
+- "convert COURSE files to website", "render lessons as a web app"
 - "build course site", "make the course browsable", "create course UI"
 
 ## Architecture Overview
@@ -99,10 +127,11 @@ website/
     │   └── zh-TW.ts
     └── data/
         ├── types.ts          # Content type definitions
-        ├── index.ts          # Content loader functions
-        ├── phases.ts         # Phase metadata + architecture + principles
-        ├── phase0.ts         # Phase 0 lesson content (default locale)
+        ├── index.ts          # Content loader (imports all phase/locale files)
+        ├── phases.ts         # Phase metadata + architecture + principles (localized)
+        ├── phase0.zh-TW.ts   # Phase 0 lesson content (zh-TW)
         ├── phase0.zh-CN.ts   # Phase 0 lesson content (zh-CN)
+        ├── phase0.en.ts      # Phase 0 lesson content (en)
         └── ...               # One file per phase per locale
 ```
 
@@ -418,12 +447,19 @@ export function getPrinciples(locale: Locale): Principle[] {
 
 ## Step 4: Content Loader
 
+Each locale has its own data file per phase, generated from `COURSE.{locale}.md`. Import all of them:
+
 ```typescript
 // src/data/index.ts
+import { phase0ZhTW } from "./phase0.zh-TW";
+import { phase0ZhCN } from "./phase0.zh-CN";
+import { phase0En } from "./phase0.en";
+// ... repeat for all phases and locales
+
 const PHASE_CONTENT: Record<string, Record<number, PhaseContent>> = {
-  "zh-TW": { 0: phase0Content, ... },
-  "zh-CN": { 0: phase0ContentZhCN, ... },
-  en: { 0: phase0Content, ... },
+  "zh-TW": { 0: phase0ZhTW, 1: phase1ZhTW, /* ... */ },
+  "zh-CN": { 0: phase0ZhCN, 1: phase1ZhCN, /* ... */ },
+  en:      { 0: phase0En,    1: phase1En,    /* ... */ },
 };
 
 export function getPhaseContent(phaseId: number, locale: Locale): PhaseContent | undefined {
@@ -435,6 +471,11 @@ export function getLesson(phaseId: number, lessonId: number, locale: Locale): Le
   return phase?.lessons.find((l) => l.lessonId === lessonId);
 }
 ```
+
+**Key principle**: Each locale's lesson content is a complete, standalone data file — NOT a translation layer on top of a default locale. This means:
+- No `t()` calls in lesson content
+- No fallback translations for content text
+- Switching locale loads entirely different data files
 
 ## Step 5: CourseRoadmap Component
 
@@ -562,16 +603,44 @@ lesson.notFound
 lang.zhCN, lang.zhTW, lang.en
 ```
 
-## Step 8: Converting COURSE.md to Data Files
+## Step 8: Converting COURSE.{locale}.md to Data Files
 
-The reference standard for COURSE.md quality is `labs/phase_0_llm_core/COURSE.md` from the building-effective-agents practicum. Every COURSE.md follows a rich, multi-layered structure that must be fully preserved in the website.
+Each phase has per-language content files: `COURSE.zh-TW.md`, `COURSE.zh-CN.md`, `COURSE.en.md`, etc. Convert each locale's COURSE file into a separate TypeScript data file.
 
-### COURSE.md Section → Lesson Mapping
-
-A high-quality COURSE.md has this structure. Map each section to lessons:
+### Source → Output Mapping
 
 ```
-COURSE.md Structure                    →  Website Lessons
+labs/phase_0_llm_core/COURSE.zh-TW.md  →  src/data/phase0.zh-TW.ts
+labs/phase_0_llm_core/COURSE.zh-CN.md  →  src/data/phase0.zh-CN.ts
+labs/phase_0_llm_core/COURSE.en.md     →  src/data/phase0.en.ts
+labs/phase_1_tokenizer/COURSE.zh-TW.md →  src/data/phase1.zh-TW.ts
+...
+```
+
+The content loader (`src/data/index.ts`) imports all these files and maps them by locale:
+
+```typescript
+// src/data/index.ts
+import { phase0ZhTW } from "./phase0.zh-TW";
+import { phase0ZhCN } from "./phase0.zh-CN";
+import { phase0En } from "./phase0.en";
+// ... repeat for all phases
+
+const PHASE_CONTENT: Record<string, Record<number, PhaseContent>> = {
+  "zh-TW": { 0: phase0ZhTW, 1: phase1ZhTW, ... },
+  "zh-CN": { 0: phase0ZhCN, 1: phase1ZhCN, ... },
+  en:      { 0: phase0En,    1: phase1En,    ... },
+};
+```
+
+**IMPORTANT**: No hardcoded translations in frontend UI components. All lesson text comes from these per-language data files. The i18n files (`zh-TW.ts`, `zh-CN.ts`, `en.ts`) only contain UI chrome strings (button labels, headers, etc.).
+
+### COURSE.{locale}.md Section → Lesson Mapping
+
+Each COURSE.{locale}.md follows a rich, multi-layered structure. Map each section to lessons:
+
+```
+COURSE.{locale}.md Structure             →  Website Lessons
 ─────────────────────                     ──────────────
 ## N.0 Phase 導讀                       →  Lesson 1: Phase Overview
   ### 你在構建什麼                            sections: [motivation, architecture diagram]
@@ -610,7 +679,7 @@ COURSE.md Structure                    →  Website Lessons
 
 ### ContentBlock Mapping Rules
 
-| COURSE.md Element | ContentBlock Type | Notes |
+| COURSE.{locale}.md Element | ContentBlock Type | Notes |
 |---|---|---|
 | Regular paragraph | `paragraph` | Preserve line breaks within multi-line paragraphs |
 | `## / ### / ####` headings | `heading` level 2/3/4 | Map h2→2, h3→3, h4→4 |
@@ -629,7 +698,7 @@ COURSE.md Structure                    →  Website Lessons
 **1. Pseudocode blocks** in lab guides → `CodeExercise.pseudocode`
 
 ```
-# In COURSE.md:
+# In COURSE.{locale}.md:
 #### Step 3: `tool_use_loop()` — Core Loop ⭐⭐⭐
 偽代碼:
   messages = list(initial_messages)
@@ -650,7 +719,7 @@ CodeExercise {
 **2. Common mistakes** → `CodeExercise.hints`
 
 ```
-# In COURSE.md:
+# In COURSE.{locale}.md:
 常見錯誤：
 1. 忘記在 end_turn 時追加最後的 assistant message
 2. 把 tool_result 的 role 設為 "assistant" 而不是 "user"
@@ -708,32 +777,68 @@ Each lesson must have substantial content — not outlines or summaries:
 
 ## Step 9: Build and Deploy
 
+**Every course MUST include a GitHub Actions workflow for automatic deployment.** Generate `.github/workflows/deploy-pages.yml` at the repository root.
+
 ### GitHub Actions workflow
 
 ```yaml
 name: Deploy Course Site
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: cd website && npm ci && npm run build
-      - uses: actions/configure-pages@v4
-      - uses: actions/upload-pages-artifact@v3
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install dependencies
+        run: cd website && npm ci
+
+      - name: Build
+        run: cd website && npm run build
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: website/dist
-      - uses: actions/deploy-pages@v4
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 ```
+
+### Deployment Checklist
+
+- [ ] `vite.config.ts` has `base: "/<repo-name>/"` (NOT `./`)
+- [ ] `.github/workflows/deploy-pages.yml` exists at repo root
+- [ ] GitHub repo Settings → Pages → Source is set to "GitHub Actions"
+- [ ] `package-lock.json` is committed (required for `npm ci`)
 
 ## Checklist
 
@@ -752,7 +857,7 @@ Before declaring the site complete, verify:
 - [ ] Background grid, animations, and dark theme are applied
 - [ ] Responsive layout works at mobile widths (640px breakpoint)
 
-### Content Quality (match Phase 0 COURSE.md standard)
+### Content Quality (match Phase 0 COURSE.{locale}.md standard)
 - [ ] Every phase has 4-6 lessons (overview + concepts + labs + integration)
 - [ ] Every concept lesson has at least 1 ASCII diagram rendered as `diagram` block
 - [ ] Every concept lesson has at least 1 comparison table rendered as `table` block

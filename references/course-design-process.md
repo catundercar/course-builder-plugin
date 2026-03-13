@@ -97,7 +97,11 @@ Good criteria are specific and testable:
 ❌ "Handles errors properly"    (not specific enough)
 ```
 
-## Step 4: Lesson Content (COURSE.md)
+## Step 4: Lesson Content (COURSE.{locale}.md)
+
+Generate one COURSE file per language per phase. All locale files share the same structure; only the prose language differs. Code blocks stay in English across all locales.
+
+See `references/content-writing-style.md` for writing style profiles. Apply the chosen style (default: `geektime`) to all content.
 
 ### Structure Per Phase
 

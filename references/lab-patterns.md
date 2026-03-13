@@ -6,7 +6,7 @@
 ```
 phase-N-name/
 ├── README.md
-├── COURSE.md
+├── COURSE.{locale}.md
 ├── package.json
 ├── tsconfig.json
 ├── vitest.config.ts
@@ -129,7 +129,7 @@ vi.mock("some-sdk", () => {
 ```
 phase-N-name/
 ├── README.md
-├── COURSE.md
+├── COURSE.{locale}.md
 ├── pyproject.toml
 ├── requirements.txt
 ├── src/
@@ -203,7 +203,7 @@ class TestLab1:
 ```
 phase-N-name/
 ├── README.md
-├── COURSE.md
+├── COURSE.{locale}.md
 ├── go.mod
 ├── types.go                  # ✅ All type definitions
 ├── module_a.go               # 📝 Student implements
@@ -245,7 +245,7 @@ func FunctionName(param ParamType) (ReturnType, error) {
 ```
 phase-N-name/
 ├── README.md
-├── COURSE.md
+├── COURSE.{locale}.md
 ├── Cargo.toml
 ├── src/
 │   ├── lib.rs                # ✅ Module declarations
