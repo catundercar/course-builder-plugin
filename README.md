@@ -22,6 +22,18 @@ Works for any engineering discipline: AI/ML, systems programming, compilers, dat
 
 ### Claude Code
 
+**From GitHub (recommended):**
+
+```bash
+# Add the marketplace
+/plugin marketplace add catundercar/course-builder-plugin
+
+# Install the plugin
+/plugin install course-builder
+```
+
+**From local directory:**
+
 ```bash
 claude --plugin-dir ./course-builder-plugin
 ```
